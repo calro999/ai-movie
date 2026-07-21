@@ -37,8 +37,8 @@ jobs:
       run: |
         git config --global user.name "github-actions[bot]"
         git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        # 変更されたファイル（生成された動画）をすべて追加
-        git add output_videos/
+        # 変更されたファイル（生成された動画）をすべて追加（.gitignoreを無視して強制追加）
+        git add -f output_videos/
         # 変更がなければコミットせずに終了
         git diff --staged --quiet || git commit -m "Auto-generated routine video [skip ci]"
         git push
