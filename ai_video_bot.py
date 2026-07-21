@@ -82,7 +82,15 @@ def generate_video_api(prompt, output_filename):
     }
     
     try:
-        response = requests.post(API_URL, headers=HEADERS, json=payload, timeout=600)
+        from requests.adapters import HTTPAdapter
+        from urllib3.util.retry import Retry
+        
+        session = requests.Session()
+        # リトライ設定（DNSエラーなどの一時的なネットワークエラーに対して最大3回再試行）
+        retries = Retry(total=3, backoff_factor=2, status_forcelist=[500, 502, 503, 504])
+        session.mount('https://', HTTPAdapter(max_retries=retries))
+        
+        response = session.post(API_URL, headers=HEADERS, json=payload, timeout=600)
         
         if response.status_code == 200:
             with open(output_filename, 'wb') as f:
@@ -90,7 +98,7 @@ def generate_video_api(prompt, output_filename):
             print(f"✅ 生成成功: {output_filename}")
             return True
         elif response.status_code == 503:
-            print("⏳ サーバー側でモデルをロード中です（503 Error）。後ほどGitHub Actionsで再試行されます。")
+            print("⏳ サーバー側でモデルをロード中です（503 Error）。後ほど再試行されます。")
         elif response.status_code == 429:
             print("⚠️ 無料APIのレート制限に達しました（429 Error）。1時間後の実行で回復しているか確認します。")
         else:
@@ -98,6 +106,7 @@ def generate_video_api(prompt, output_filename):
             
     except Exception as e:
         print(f"❌ ネットワークエラー: {e}")
+        print("💡 Hugging Face APIがGitHub Actionsからのアクセスを一時的にブロックしているか、名前解決エラーが発生しました。")
     
     return False
 
